@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <title>Reminder Tool</title>
+</head>
+<body>
+    <h1>水分補給リマインダー</h1>
+    <input type="time" id="timeInput">
+    <button id="startBtn">Set Reminder</button>
+    <p id="status"></p>
+
+    <!-- フリーの警告音 -->
+    <audio id="alarmSound" src="https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3"></audio>
+
+    <script>
+        const startBtn = document.getElementById('startBtn');
+        const timeInput = document.getElementById('timeInput');
+        const alarmSound = document.getElementById('alarmSound');
+        const status = document.getElementById('status');
+        let intervalId;
+
+        startBtn.addEventListener('click', () => {
+            const targetTime = timeInput.value;
+            if (!targetTime) {
+                alert("時間を設定してください");
+                return;
+            }
+
+            status.textContent = `${targetTime} にアラームをセットしました`;
+
+            if (intervalId) clearInterval(intervalId);
+
+            intervalId = setInterval(() => {
+                const now = new Date();
+                const hhmm = now.getHours().toString().padStart(2, '0') + ":" + 
+                             now.getMinutes().toString().padStart(2, '0');
+
+                if (hhmm === targetTime) {
+                    alarmSound.play();
+                    status.textContent = "時間です！水分補給しましょう！";
+                    clearInterval(intervalId);
+                }
+            }, 1000);
+        });
+    </script>
+</body>
+</html>
