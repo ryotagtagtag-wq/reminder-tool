@@ -2,47 +2,688 @@
 <html lang="ja">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Reminder Tool</title>
+    <style>
+        *, *::before, *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        :root {
+            --bg: #f0f4f8;
+            --card-bg: #ffffff;
+            --text: #1a202c;
+            --text-muted: #718096;
+            --primary: #667eea;
+            --primary-hover: #5a67d8;
+            --danger: #fc8181;
+            --danger-hover: #f56565;
+            --success: #68d391;
+            --border: #e2e8f0;
+            --shadow: 0 10px 40px rgba(0,0,0,.08);
+            --radius: 16px;
+        }
+
+        @media (prefers-color-scheme: dark) {
+            :root {
+                --bg: #1a202c;
+                --card-bg: #2d3748;
+                --text: #e2e8f0;
+                --text-muted: #a0aec0;
+                --primary: #7f9cf5;
+                --primary-hover: #667eea;
+                --danger: #fc8181;
+                --danger-hover: #f56565;
+                --success: #68d391;
+                --border: #4a5568;
+                --shadow: 0 10px 40px rgba(0,0,0,.3);
+            }
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            padding: 24px 16px 60px;
+            transition: background .3s, color .3s;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 520px;
+        }
+
+        /* header */
+        .header {
+            text-align: center;
+            margin-bottom: 28px;
+        }
+        .header h1 {
+            font-size: 1.6rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, var(--primary), var(--danger));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        .header p {
+            color: var(--text-muted);
+            font-size: .9rem;
+            margin-top: 4px;
+        }
+
+        /* card */
+        .card {
+            background: var(--card-bg);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            padding: 24px;
+            margin-bottom: 20px;
+            transition: background .3s;
+        }
+        .card-title {
+            font-size: 1rem;
+            font-weight: 600;
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        /* form */
+        .form-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 12px;
+        }
+        .form-row input {
+            flex: 1 1 140px;
+            padding: 10px 14px;
+            border: 2px solid var(--border);
+            border-radius: 10px;
+            font-size: .95rem;
+            background: var(--bg);
+            color: var(--text);
+            outline: none;
+            transition: border-color .2s;
+            min-width: 0;
+        }
+        .form-row input:focus {
+            border-color: var(--primary);
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 10px;
+            font-size: .9rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background .2s, transform .1s, box-shadow .2s;
+            white-space: nowrap;
+        }
+        .btn:active {
+            transform: scale(.97);
+        }
+        .btn-primary {
+            background: var(--primary);
+            color: #fff;
+        }
+        .btn-primary:hover {
+            background: var(--primary-hover);
+            box-shadow: 0 4px 14px rgba(102,126,234,.4);
+        }
+        .btn-danger {
+            background: var(--danger);
+            color: #fff;
+        }
+        .btn-danger:hover {
+            background: var(--danger-hover);
+        }
+        .btn-sm {
+            padding: 6px 12px;
+            font-size: .8rem;
+            border-radius: 8px;
+        }
+        .btn-outline {
+            background: transparent;
+            border: 2px solid var(--border);
+            color: var(--text);
+        }
+        .btn-outline:hover {
+            border-color: var(--primary);
+            color: var(--primary);
+        }
+
+        .form-actions {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        /* reminder list */
+        .reminder-list {
+            list-style: none;
+        }
+        .reminder-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 12px 14px;
+            border-radius: 10px;
+            background: var(--bg);
+            margin-bottom: 8px;
+            transition: background .2s, opacity .3s;
+            animation: slideIn .3s ease;
+            gap: 8px;
+        }
+        .reminder-item:last-child {
+            margin-bottom: 0;
+        }
+        .reminder-item.triggered {
+            opacity: .5;
+            order: 1;
+        }
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateY(-10px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+
+        .reminder-info {
+            flex: 1;
+            min-width: 0;
+        }
+        .reminder-time {
+            font-weight: 700;
+            font-size: 1rem;
+        }
+        .reminder-msg {
+            font-size: .85rem;
+            color: var(--text-muted);
+            margin-top: 2px;
+            word-break: break-word;
+        }
+        .reminder-badge {
+            font-size: .7rem;
+            padding: 2px 8px;
+            border-radius: 20px;
+            background: var(--success);
+            color: #fff;
+            font-weight: 600;
+            margin-left: 8px;
+        }
+        .reminder-badge.done {
+            background: var(--text-muted);
+        }
+
+        .reminder-actions {
+            display: flex;
+            gap: 6px;
+            flex-shrink: 0;
+        }
+
+        .empty-state {
+            text-align: center;
+            color: var(--text-muted);
+            padding: 24px 0;
+            font-size: .9rem;
+        }
+        .empty-state .icon {
+            font-size: 2.4rem;
+            margin-bottom: 8px;
+        }
+
+        /* status / countdown */
+        .status-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+        #status {
+            font-size: .9rem;
+            color: var(--text-muted);
+            flex: 1;
+            min-width: 0;
+        }
+        #status.active {
+            color: var(--primary);
+            font-weight: 600;
+        }
+        #countdown {
+            font-size: .85rem;
+            font-weight: 600;
+            color: var(--primary);
+            background: var(--bg);
+            padding: 6px 14px;
+            border-radius: 20px;
+            white-space: nowrap;
+        }
+
+        /* tool bar */
+        .toolbar {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-bottom: 12px;
+        }
+
+        /* Responsive */
+        @media (max-width: 480px) {
+            body { padding: 16px 12px 40px; }
+            .card { padding: 18px; }
+            .form-row input { flex: 1 1 100%; }
+            .reminder-item { flex-wrap: wrap; }
+            .reminder-actions { width: 100%; justify-content: flex-end; }
+        }
+    </style>
 </head>
 <body>
-    <h1>水分補給リマインダー</h1>
-    <input type="time" id="timeInput">
-    <button id="startBtn">Set Reminder</button>
-    <p id="status"></p>
+<div class="container">
+    <div class="header">
+        <h1>&#x23F0; リマインダー</h1>
+        <p>毎日のタスクをお知らせ</p>
+    </div>
 
-    <!-- フリーの警告音 -->
-    <audio id="alarmSound" src="https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3"></audio>
+    <!-- add card -->
+    <div class="card">
+        <div class="card-title">&#x2795; リマインダーを追加</div>
+        <div class="form-row">
+            <input type="time" id="timeInput" value="">
+            <input type="text" id="msgInput" placeholder="メッセージ（例：水分補給）">
+        </div>
+        <div class="form-actions">
+            <button class="btn btn-primary" id="addBtn">&#x2795; 追加</button>
+            <button class="btn btn-outline btn-sm" id="notifPermBtn">&#x1F514; 通知許可</button>
+        </div>
+    </div>
 
-    <script>
-        const startBtn = document.getElementById('startBtn');
+    <!-- list card -->
+    <div class="card">
+        <div class="card-title">&#x1F4CB; リマインダー一覧</div>
+        <div class="toolbar">
+            <button class="btn btn-danger btn-sm" id="clearAllBtn">&#x1F5D1; すべて削除</button>
+        </div>
+        <ul class="reminder-list" id="reminderList">
+            <li class="empty-state" id="emptyState">
+                <div class="icon">&#x23F0;</div>
+                リマインダーがまだありません<br>上のフォームから追加してください
+            </li>
+        </ul>
+    </div>
+
+    <!-- status card -->
+    <div class="card">
+        <div class="status-bar">
+            <span id="status">&#x23F3; 待機中...</span>
+            <span id="countdown"></span>
+        </div>
+    </div>
+</div>
+
+<audio id="alarmSound" src="https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3" preload="auto"></audio>
+
+<script>
+    (() => {
+        // ---- DOM refs ----
         const timeInput = document.getElementById('timeInput');
+        const msgInput = document.getElementById('msgInput');
+        const addBtn = document.getElementById('addBtn');
+        const clearAllBtn = document.getElementById('clearAllBtn');
+        const notifPermBtn = document.getElementById('notifPermBtn');
+        const reminderList = document.getElementById('reminderList');
+        const emptyState = document.getElementById('emptyState');
+        const statusEl = document.getElementById('status');
+        const countdownEl = document.getElementById('countdown');
         const alarmSound = document.getElementById('alarmSound');
-        const status = document.getElementById('status');
-        let intervalId;
 
-        startBtn.addEventListener('click', () => {
-            const targetTime = timeInput.value;
-            if (!targetTime) {
-                alert("時間を設定してください");
+        // ---- state ----
+        let reminders = [];
+        let checkInterval = null;
+        let countdownInterval = null;
+
+        // ---- storage ----
+        const STORAGE_KEY = 'reminder_tool_reminders';
+
+        function loadReminders() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) reminders = JSON.parse(raw);
+            } catch (_) { reminders = []; }
+        }
+
+        function saveReminders() {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(reminders));
+        }
+
+        // ---- helpers ----
+        function nowHhmm() {
+            const d = new Date();
+            return String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0');
+        }
+
+        function parseTime(str) {
+            const [h, m] = str.split(':').map(Number);
+            return h * 60 + m;
+        }
+
+        function minutesUntil(target) {
+            const now = new Date();
+            const nowMin = now.getHours() * 60 + now.getMinutes();
+            const targetMin = parseTime(target);
+            let diff = targetMin - nowMin;
+            if (diff < 0) diff += 24 * 60;
+            return diff;
+        }
+
+        function formatCountdown(min) {
+            if (min <= 0) return '';
+            const h = Math.floor(min / 60);
+            const m = min % 60;
+            return h > 0 ? `${h}時間${m}分後` : `${m}分後`;
+        }
+
+        // ---- notification ----
+        function requestNotifPermission() {
+            if (!('Notification' in window)) {
+                alert('このブラウザは通知をサポートしていません');
+                return;
+            }
+            if (Notification.permission === 'granted') {
+                statusEl.textContent = '\u2705 通知は既に許可されています';
+                return;
+            }
+            Notification.requestPermission().then(perm => {
+                if (perm === 'granted') {
+                    statusEl.textContent = '\u2705 通知が許可されました';
+                    new Notification('\u2705 通知許可', { body: 'リマインダー通知が有効になりました' });
+                } else {
+                    statusEl.textContent = '\u274C 通知が拒否されました';
+                }
+            });
+        }
+
+        function sendNotification(title, body) {
+            if (!('Notification' in window)) return;
+            if (Notification.permission === 'granted') {
+                try {
+                    new Notification(title, { body, icon: '' });
+                } catch (_) {}
+            }
+        }
+
+        // ---- render ----
+        function render() {
+            const items = reminders.filter(r => !r.triggered);
+            const done = reminders.filter(r => r.triggered);
+
+            // clear
+            while (reminderList.firstChild) reminderList.removeChild(reminderList.firstChild);
+
+            if (reminders.length === 0) {
+                reminderList.appendChild(emptyState);
+                updateStatus(null);
                 return;
             }
 
-            status.textContent = `${targetTime} にアラームをセットしました`;
+            // active
+            for (const r of items) {
+                reminderList.appendChild(createItem(r));
+            }
+            // done
+            for (const r of done) {
+                const el = createItem(r);
+                el.classList.add('triggered');
+                reminderList.appendChild(el);
+            }
 
-            if (intervalId) clearInterval(intervalId);
+            // next reminder status
+            if (items.length > 0) {
+                const next = items.reduce((a, b) => minutesUntil(a.time) < minutesUntil(b.time) ? a : b);
+                updateStatus(next);
+            } else {
+                updateStatus(null);
+            }
+        }
 
-            intervalId = setInterval(() => {
-                const now = new Date();
-                const hhmm = now.getHours().toString().padStart(2, '0') + ":" + 
-                             now.getMinutes().toString().padStart(2, '0');
+        function createItem(r) {
+            const li = document.createElement('li');
+            li.className = 'reminder-item';
+            li.dataset.id = r.id;
 
-                if (hhmm === targetTime) {
-                    alarmSound.play();
-                    status.textContent = "時間です！水分補給しましょう！";
-                    clearInterval(intervalId);
+            const info = document.createElement('div');
+            info.className = 'reminder-info';
+
+            const timeSpan = document.createElement('div');
+            timeSpan.className = 'reminder-time';
+            timeSpan.textContent = r.time;
+
+            if (r.msg) {
+                const msgSpan = document.createElement('div');
+                msgSpan.className = 'reminder-msg';
+                msgSpan.textContent = r.msg;
+                info.appendChild(timeSpan);
+                info.appendChild(msgSpan);
+            } else {
+                info.appendChild(timeSpan);
+            }
+
+            if (r.triggered) {
+                const badge = document.createElement('span');
+                badge.className = 'reminder-badge done';
+                badge.textContent = '\u2714\uFE0F 完了';
+                timeSpan.appendChild(badge);
+            }
+
+            const actions = document.createElement('div');
+            actions.className = 'reminder-actions';
+
+            if (r.triggered) {
+                const rmBtn = document.createElement('button');
+                rmBtn.className = 'btn btn-danger btn-sm';
+                rmBtn.textContent = '\u2716';
+                rmBtn.title = '削除';
+                rmBtn.addEventListener('click', () => removeReminder(r.id));
+                actions.appendChild(rmBtn);
+            } else {
+                const rmBtn = document.createElement('button');
+                rmBtn.className = 'btn btn-danger btn-sm';
+                rmBtn.textContent = '\u2716';
+                rmBtn.title = '削除';
+                rmBtn.addEventListener('click', () => removeReminder(r.id));
+                actions.appendChild(rmBtn);
+            }
+
+            li.appendChild(info);
+            li.appendChild(actions);
+            return li;
+        }
+
+        // ---- CRUD ----
+        function addReminder(time, msg) {
+            if (!time) {
+                alert('時刻を設定してください');
+                return false;
+            }
+            if (reminders.some(r => r.time === time && !r.triggered)) {
+                alert('同じ時刻のアクティブなリマインダーが既にあります');
+                return false;
+            }
+            const id = Date.now() + Math.random();
+            reminders.push({ id, time, msg: msg.trim(), triggered: false });
+            saveReminders();
+            render();
+            startChecker();
+            return true;
+        }
+
+        function removeReminder(id) {
+            reminders = reminders.filter(r => r.id !== id);
+            saveReminders();
+            render();
+            if (reminders.length === 0) stopChecker();
+        }
+
+        function clearAll() {
+            if (reminders.length === 0) return;
+            if (!confirm('すべてのリマインダーを削除しますか？')) return;
+            reminders = [];
+            saveReminders();
+            render();
+            stopChecker();
+        }
+
+        function markTriggered(id) {
+            const r = reminders.find(x => x.id === id);
+            if (r) {
+                r.triggered = true;
+                saveReminders();
+                render();
+            }
+        }
+
+        // ---- checker ----
+        function checkReminders() {
+            const now = nowHhmm();
+            let triggered = false;
+            for (const r of reminders) {
+                if (r.triggered) continue;
+                if (r.time === now) {
+                    triggered = true;
+                    // sound
+                    alarmSound.currentTime = 0;
+                    alarmSound.play().catch(() => {});
+
+                    // notification
+                    sendNotification('\u23F0 リマインダー', r.msg || r.time);
+
+                    // status
+                    statusEl.textContent = `\u23F0 ${r.msg || '時間です！'} (${r.time})`;
+                    statusEl.className = 'active';
+                    countdownEl.textContent = '';
+
+                    markTriggered(r.id);
+
+                    // snooze: 5 min later
+                    snoozeReminder(r.msg, r.time);
                 }
-            }, 1000);
+            }
+            if (triggered) render();
+        }
+
+        function snoozeReminder(msg, origTime) {
+            const d = new Date();
+            d.setMinutes(d.getMinutes() + 5);
+            const hh = String(d.getHours()).padStart(2,'0');
+            const mm = String(d.getMinutes()).padStart(2,'0');
+            const snoozeTime = hh + ':' + mm;
+
+            const id = Date.now() + Math.random();
+            reminders.push({ id, time: snoozeTime, msg: (msg || origTime) + ' (\u{1F50D}スヌーズ)', triggered: false });
+            saveReminders();
+            render();
+            startChecker();
+
+            statusEl.textContent += ` \u{1F50D} ${snoozeTime}にスヌーズ設定`;
+        }
+
+        function updateStatus(next) {
+            if (!next) {
+                if (reminders.length === 0) {
+                    statusEl.textContent = '\u23F3 待機中...';
+                } else {
+                    statusEl.textContent = '\u2705 すべて完了';
+                }
+                statusEl.className = '';
+                countdownEl.textContent = '';
+                return;
+            }
+            statusEl.textContent = `\u{1F552} 次のリマインダー: ${next.time}${next.msg ? ' - ' + next.msg : ''}`;
+            statusEl.className = 'active';
+            updateCountdown(next.time);
+        }
+
+        function updateCountdown(target) {
+            if (countdownInterval) clearInterval(countdownInterval);
+            const fn = () => {
+                const min = minutesUntil(target);
+                if (min <= 0) {
+                    countdownEl.textContent = '\u23F3 間もなく';
+                    clearInterval(countdownInterval);
+                    countdownInterval = null;
+                    return;
+                }
+                countdownEl.textContent = formatCountdown(min);
+            };
+            fn();
+            countdownInterval = setInterval(fn, 10000);
+        }
+
+        function startChecker() {
+            if (checkInterval) return;
+            const active = reminders.some(r => !r.triggered);
+            if (!active) return;
+            checkInterval = setInterval(checkReminders, 1000);
+        }
+
+        function stopChecker() {
+            if (checkInterval) {
+                clearInterval(checkInterval);
+                checkInterval = null;
+            }
+            if (countdownInterval) {
+                clearInterval(countdownInterval);
+                countdownInterval = null;
+            }
+            statusEl.textContent = '\u23F3 待機中...';
+            statusEl.className = '';
+            countdownEl.textContent = '';
+        }
+
+        // ---- init ----
+        loadReminders();
+
+        // set default time to current time + 1 min (rounded)
+        {
+            const d = new Date();
+            d.setMinutes(d.getMinutes() + 1);
+            const hh = String(d.getHours()).padStart(2,'0');
+            const mm = String(d.getMinutes()).padStart(2,'0');
+            timeInput.value = hh + ':' + mm;
+        }
+
+        // ---- events ----
+        addBtn.addEventListener('click', () => {
+            addReminder(timeInput.value, msgInput.value);
         });
-    </script>
+
+        msgInput.addEventListener('keydown', e => {
+            if (e.key === 'Enter') addBtn.click();
+        });
+        timeInput.addEventListener('keydown', e => {
+            if (e.key === 'Enter') addBtn.click();
+        });
+
+        clearAllBtn.addEventListener('click', clearAll);
+
+        notifPermBtn.addEventListener('click', requestNotifPermission);
+
+        // ---- start ----
+        render();
+        if (reminders.some(r => !r.triggered)) startChecker();
+    })();
+</script>
 </body>
 </html>
